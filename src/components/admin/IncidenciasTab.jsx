@@ -4,6 +4,7 @@ import { incidenciaService } from '../../services/incidenciaService';
 export default function IncidenciasTab() {
   const [incidencias, setIncidencias] = useState([]);
   const [cargando, setCargando] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
     cargarIncidencias();
@@ -11,6 +12,7 @@ export default function IncidenciasTab() {
 
   const cargarIncidencias = async () => {
     setCargando(true);
+    setErrorMsg('');
     try {
       const data = await incidenciaService.obtenerTodas();
       // Ordenamos para que las más recientes salgan primero
@@ -20,6 +22,7 @@ export default function IncidenciasTab() {
       setIncidencias(dataOrdenada);
     } catch (error) {
       console.error('Error al cargar incidencias:', error);
+      setErrorMsg('No se pudo consultar el historial de incidencias. Verifica tu conexión e intenta nuevamente.');
     } finally {
       setCargando(false);
     }
@@ -41,6 +44,12 @@ export default function IncidenciasTab() {
           Actualizar Lista
         </button>
       </div>
+
+      {errorMsg && (
+        <div className="p-3 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-bold">
+          {errorMsg}
+        </div>
+      )}
 
       <div className="overflow-x-auto rounded-xl border border-gray-200">
         <table className="w-full text-left border-collapse bg-white">

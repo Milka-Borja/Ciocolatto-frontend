@@ -7,6 +7,7 @@ import {
 export default function PrediccionTab() {
   const [estadoIA, setEstadoIA] = useState({ disponible: null, motor: null });
   const [cargando, setCargando] = useState(false);
+  const [errorPrediccion, setErrorPrediccion] = useState('');
   const [datosPrediccion, setDatosPrediccion] = useState(null);
   const [productoSeleccionado, setProductoSeleccionado] = useState(null);
 
@@ -37,6 +38,7 @@ export default function PrediccionTab() {
 
   const cargarPredicciones = async () => {
     setCargando(true);
+    setErrorPrediccion('');
     try {
       const params = { dias, limite };
       if (categoria) params.categoria = categoria;
@@ -51,6 +53,9 @@ export default function PrediccionTab() {
       }
     } catch (error) {
       console.error("Error al cargar predicciones:", error);
+      setDatosPrediccion(null);
+      setProductoSeleccionado(null);
+      setErrorPrediccion('No se pudieron obtener las estimaciones de demanda. Verifica tu conexión o el estado del motor.');
     } finally {
       setCargando(false);
     }
@@ -123,6 +128,11 @@ export default function PrediccionTab() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {errorPrediccion && (
+          <div className="lg:col-span-3 p-3 bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-bold">
+            {errorPrediccion}
+          </div>
+        )}
         <div className="lg:col-span-1 bg-white border border-gray-200 rounded-3xl p-5 shadow-sm h-[500px] overflow-y-auto">
           <h3 className="font-bold text-gray-800 mb-4 text-sm">Mayor Demanda Esperada</h3>
           {cargando ? (

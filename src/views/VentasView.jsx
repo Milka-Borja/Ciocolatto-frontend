@@ -133,14 +133,21 @@ export default function VentasView() {
 
   // Manejo de Carrito
   const handleAddToCart = (product) => {
-    if (!product.disponible) {
+    const stockDisponible = product.stock !== undefined && product.stock !== null ? Number(product.stock) : null;
+    if (!product.disponible || (stockDisponible !== null && stockDisponible <= 0)) {
       alert("Este producto se encuentra agotado temporalmente.");
       return;
     }
 
+    const existingItem = cart.find((item) => item.producto_id === product.id);
+    if (existingItem && stockDisponible !== null && existingItem.cantidad + 1 > stockDisponible) {
+      alert(`Solo hay ${stockDisponible} unidades disponibles de ${product.nombre || product.name}.`);
+      return;
+    }
+
     setCart((prevCart) => {
-      const existingItem = prevCart.find((item) => item.producto_id === product.id);
-      if (existingItem) {
+      const itemActual = prevCart.find((item) => item.producto_id === product.id);
+      if (itemActual) {
         return prevCart.map((item) =>
           item.producto_id === product.id ? { ...item, cantidad: item.cantidad + 1 } : item
         );
@@ -160,6 +167,15 @@ export default function VentasView() {
   };
 
   const handleUpdateQty = (producto_id, delta) => {
+    const product = productsData.find((p) => p.id === producto_id);
+    const stockDisponible = product?.stock !== undefined && product?.stock !== null ? Number(product.stock) : null;
+    const currentItem = cart.find((item) => item.producto_id === producto_id);
+
+    if (delta > 0 && currentItem && stockDisponible !== null && currentItem.cantidad + delta > stockDisponible) {
+      alert(`No puedes superar el stock disponible (${stockDisponible} unidades) de ${currentItem.nombre}.`);
+      return;
+    }
+
     setCart((prevCart) =>
       prevCart
         .map((item) => {

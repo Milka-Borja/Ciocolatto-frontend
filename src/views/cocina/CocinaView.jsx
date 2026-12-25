@@ -119,6 +119,9 @@ export default function CocinaView() {
   // 3. Transición de estado manual (PATCH /api/tickets/:id/estado)
   const handleCambiarEstado = async (ticketId, nuevoEstado) => {
     const ticketIdNum = Number(ticketId);
+    const ticketActual = tickets.find((t) => Number(t.ticket_id || t.id) === ticketIdNum);
+    const estadoAnterior = ticketActual?.estado || 'pendiente';
+    const pedidoId = ticketActual?.pedido_id || ticketIdNum;
 
     // Actualización visual optimista inmediata en Cocina
     setTickets((prev) =>
@@ -127,24 +130,26 @@ export default function CocinaView() {
       )
     );
 
-    // Encontrar el pedido_id asociado para notificárselo a Caja
-    const ticketActual = tickets.find((t) => Number(t.ticket_id || t.id) === ticketIdNum);
-    const pedidoId = ticketActual?.pedido_id || ticketIdNum;
-
-    // Emisión por socket para que la Caja reciba el cambio al instante
-    if (socketRef.current && socketRef.current.connected) {
-      socketRef.current.emit('ticket_actualizado', {
-        ticket_id: ticketIdNum,
-        pedido_id: Number(pedidoId),
-        estado: nuevoEstado,
-        nuevoEstado: nuevoEstado,
-      });
-    }
-
     try {
       await ticketService.cambiarEstado(ticketIdNum, nuevoEstado);
+
+      // Emisión por socket tras confirmación del servidor para que Caja reciba el cambio
+      if (socketRef.current && socketRef.current.connected) {
+        socketRef.current.emit('ticket_actualizado', {
+          ticket_id: ticketIdNum,
+          pedido_id: Number(pedidoId),
+          estado: nuevoEstado,
+          nuevoEstado: nuevoEstado,
+        });
+      }
     } catch (err) {
       console.error('Error al actualizar estado en el servidor:', err);
+      // Revertir al último estado confirmado si falla o es rechazado
+      setTickets((prev) =>
+        prev.map((t) =>
+          Number(t.ticket_id || t.id) === ticketIdNum ? { ...t, estado: estadoAnterior } : t
+        )
+      );
       showToast('No se pudo actualizar el estado de la comanda en el servidor.', 'error');
     }
   };
